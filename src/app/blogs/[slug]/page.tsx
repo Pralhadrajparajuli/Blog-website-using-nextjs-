@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { getBlogBySlug } from "@/lib/blogs";
 
@@ -12,6 +12,10 @@ export default async function BlogStoryPage({
 }) {
   const { slug } = await params;
   const user = await getCurrentUser();
+  if (!user) {
+    redirect(`/login?next=${encodeURIComponent(`/blogs/${slug}`)}`);
+  }
+
   const story = await getBlogBySlug(slug, user);
 
   if (!story) {

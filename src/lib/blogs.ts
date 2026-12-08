@@ -42,6 +42,20 @@ export function serializeBlog(
   };
 }
 
+export function toBlogCard(blog: BlogDto) {
+  return {
+    id: blog.id,
+    slug: blog.slug,
+    title: blog.title,
+    category: blog.category,
+    author: blog.author,
+    readTime: blog.readTime,
+    description: blog.description,
+    image: blog.image,
+    imageAlt: blog.imageAlt,
+  };
+}
+
 export async function getBlogsForViewer(user: AuthenticatedUser | null) {
   await connectToDatabase();
 

@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { getBlogsForViewer } from "@/lib/blogs";
+import { getBlogsForViewer, toBlogCard } from "@/lib/blogs";
 
 export const dynamic = "force-dynamic";
 
 export default async function Blogs() {
-  const stories = await getBlogsForViewer(null);
+  const stories = (await getBlogsForViewer(null)).map(toBlogCard);
 
   return (
     <main className="min-h-[calc(100vh_-_82px)] px-[max(32px,_calc((100%_-_1200px)/2))] pt-[75px] pb-[110px] max-sm:px-5 max-sm:pt-[62px] max-sm:pb-[75px]">

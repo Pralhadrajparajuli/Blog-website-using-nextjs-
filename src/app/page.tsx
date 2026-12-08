@@ -1,12 +1,12 @@
 import Link from "next/link";
 import BrandMark from "./BrandMark";
 import FeaturedStories from "./FeaturedStories";
-import { getBlogsForViewer } from "@/lib/blogs";
+import { getBlogsForViewer, toBlogCard } from "@/lib/blogs";
 
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const stories = await getBlogsForViewer(null);
+  const stories = (await getBlogsForViewer(null)).map(toBlogCard);
   const featuredStory = stories.find((story) => story.slug === "the-art-of-pausing") ?? stories[0];
 
   return (
@@ -58,7 +58,7 @@ export default async function Home() {
           />
           <div className="absolute top-[23px] right-6 left-6 flex justify-between text-[9px] font-bold tracking-[1.7px] text-white [text-shadow:0_1px_5px_rgb(0_0_0/30%)]">
             <span>FEATURED STORY</span>
-            <span>FEATURED STORY</span>
+            <span>NO. 08</span>
           </div>
           <div className="absolute right-[34px] bottom-8 left-[34px] text-white max-sm:right-[22px] max-sm:bottom-[25px] max-sm:left-[22px]">
             <p className="mb-3 text-[9px] font-bold tracking-[1.6px] text-[#f7bd9f]">

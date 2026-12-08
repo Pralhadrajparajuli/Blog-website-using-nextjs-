@@ -5,7 +5,13 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import BrandMark from "./BrandMark";
 
-export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
+export default function AuthForm({
+  mode,
+  redirectTo = "/dashboard",
+}: {
+  mode: "login" | "signup";
+  redirectTo?: string;
+}) {
   const isSignup = mode === "signup";
   const router = useRouter();
   const [message, setMessage] = useState("");
@@ -31,7 +37,7 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
         throw new Error(result.error ?? "Unable to authenticate.");
       }
 
-      router.push("/dashboard");
+      router.push(redirectTo);
       router.refresh();
     } catch (error) {
       setMessage(
@@ -145,7 +151,13 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
           {isSignup ? "Already have an account?" : "New to The Insight Hub?"}{" "}
           <Link
             className="font-bold text-green underline decoration-orange underline-offset-4"
-            href={isSignup ? "/login" : "/signup"}
+            href={
+              redirectTo === "/dashboard"
+                ? isSignup
+                  ? "/login"
+                  : "/signup"
+                : `${isSignup ? "/login" : "/signup"}?next=${encodeURIComponent(redirectTo)}`
+            }
           >
             {isSignup ? "Log in" : "Sign up"}
           </Link>

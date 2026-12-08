@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedUser } from "@/lib/auth";
-import { getBlogsForViewer, makeSlug, serializeBlog } from "@/lib/blogs";
+import {
+  getBlogsForViewer,
+  makeSlug,
+  serializeBlog,
+  toBlogCard,
+} from "@/lib/blogs";
 import { connectToDatabase } from "@/lib/db";
 import { duplicateKeyError, invalidRequest, readJson } from "@/lib/http";
 import { blogInputSchema } from "@/lib/validation";
@@ -11,7 +16,10 @@ export const runtime = "nodejs";
 export async function GET(request: NextRequest) {
   const user = await getAuthenticatedUser(request);
   const blogs = await getBlogsForViewer(user);
-  return NextResponse.json({ blogs });
+  if (user?.role === "Admin" || user?.role === "Author") {
+    return NextResponse.json({ blogs });
+  }
+  return NextResponse.json({ blogs: blogs.map(toBlogCard) });
 }
 
 export async function POST(request: NextRequest) {
