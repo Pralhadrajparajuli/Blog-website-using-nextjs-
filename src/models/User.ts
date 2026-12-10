@@ -4,7 +4,8 @@ import { USER_ROLES, type UserRole } from "../lib/types";
 export interface UserFields {
   name: string;
   email: string;
-  passwordHash: string;
+  passwordHash?: string;
+  googleId?: string;
   role: UserRole;
   createdAt: Date;
   updatedAt: Date;
@@ -21,7 +22,8 @@ const userSchema = new Schema<UserFields>(
       trim: true,
       maxlength: 254,
     },
-    passwordHash: { type: String, required: true, select: false },
+    passwordHash: { type: String, select: false },
+    googleId: { type: String, unique: true, sparse: true, select: false },
     role: {
       type: String,
       enum: USER_ROLES,

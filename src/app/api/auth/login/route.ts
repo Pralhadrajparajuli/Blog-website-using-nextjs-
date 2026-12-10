@@ -24,7 +24,10 @@ export async function POST(request: Request) {
     .select("+passwordHash")
     .exec();
 
-  if (!user || !(await bcrypt.compare(parsed.data.password, user.passwordHash))) {
+  if (
+    !user?.passwordHash ||
+    !(await bcrypt.compare(parsed.data.password, user.passwordHash))
+  ) {
     return NextResponse.json(
       { error: "The email or password is incorrect." },
       { status: 401 },

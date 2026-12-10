@@ -8,14 +8,17 @@ import BrandMark from "./BrandMark";
 export default function AuthForm({
   mode,
   redirectTo = "/dashboard",
+  initialMessage = "",
 }: {
   mode: "login" | "signup";
   redirectTo?: string;
+  initialMessage?: string;
 }) {
   const isSignup = mode === "signup";
   const router = useRouter();
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState(initialMessage);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const googleOAuthUrl = `/api/oauth/google/start?next=${encodeURIComponent(redirectTo)}`;
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -142,6 +145,18 @@ export default function AuthForm({
             <span className="text-orange" aria-hidden="true">↗</span>
           </button>
         </form>
+
+        <div className="my-5 flex items-center gap-3 text-[10px] font-bold tracking-[1.2px] text-muted uppercase">
+          <span className="h-px flex-1 bg-line" />
+          <span>Or continue with</span>
+          <span className="h-px flex-1 bg-line" />
+        </div>
+        <a
+          className="flex h-12 w-full items-center justify-center border border-line bg-white text-sm font-bold text-ink transition-colors hover:border-green hover:bg-paper"
+          href={googleOAuthUrl}
+        >
+          {isSignup ? "Sign up with Google" : "Continue with Google"}
+        </a>
 
         <p className="mt-5 min-h-10 text-sm leading-5 text-muted" role="status" aria-live="polite">
           {message}

@@ -18,6 +18,8 @@ A full-stack editorial blog built with Next.js, TypeScript, MongoDB, and Mongoos
 
 2. Copy `.env.example` to `.env.local`. Set `MONGODB_URI` to your MongoDB connection string and replace `JWT_SECRET` with a random value of at least 32 characters. Set a name, email, and Admin password of at least 8 characters (maximum 72 UTF-8 bytes).
 
+   To enable Google sign-in, create an OAuth 2.0 web client in Google Cloud, add its client ID and secret to `.env.local`, and register the exact value of `GOOGLE_REDIRECT_URI` as an authorized redirect URI. For local development, use `http://localhost:3000/api/oauth/google/callback`; deployments must use HTTPS. The backend routes are `GET /api/oauth/google/start` (optional `?next=/blogs/story-slug`) and `GET /api/oauth/google/callback`. Google accounts with an email already used by another account are not automatically linked.
+
 3. Create the first Admin and insert the starter stories:
 
    ```bash
@@ -49,6 +51,7 @@ Passwords are hashed with bcrypt. Sessions use signed JWTs in HttpOnly, SameSite
 Main endpoints:
 
 - `POST /api/auth/signup`, `POST /api/auth/login`, `POST /api/auth/logout`
+- `GET /api/oauth/google/start`, `GET /api/oauth/google/callback`
 - `GET/PATCH /api/auth/me`
 - `GET/POST /api/blogs`, `PATCH/DELETE /api/blogs/:id`
 - `GET /api/admin/users`, `PATCH/DELETE /api/admin/users/:id` (Admin only)
