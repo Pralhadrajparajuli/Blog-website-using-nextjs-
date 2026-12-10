@@ -10,6 +10,7 @@ const navigation = [
   { label: "Home", href: "/" },
   { label: "Stories", href: "/blogs" },
   { label: "About", href: "/#about" },
+  { label: "Contact", href: "/contact" },
 ];
 
 export default function Header() {

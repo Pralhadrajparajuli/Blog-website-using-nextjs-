@@ -20,6 +20,8 @@ A full-stack editorial blog built with Next.js, TypeScript, MongoDB, and Mongoos
 
    To enable Google sign-in, create an OAuth 2.0 web client in Google Cloud, add its client ID and secret to `.env.local`, and register the exact value of `GOOGLE_REDIRECT_URI` as an authorized redirect URI. For local development, use `http://localhost:3000/api/oauth/google/callback`; deployments must use HTTPS. The backend routes are `GET /api/oauth/google/start` (optional `?next=/blogs/story-slug`) and `GET /api/oauth/google/callback`. Google accounts with an email already used by another account are not automatically linked.
 
+   To enable the contact form, set `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, and `SMTP_PASSWORD` for your mail provider, plus `CONTACT_TO_EMAIL` for the inbox that receives messages. `SMTP_FROM_EMAIL` is optional and defaults to `SMTP_USER`. For Gmail, use an App Password rather than your regular account password.
+
 3. Create the first Admin and insert the starter stories:
 
    ```bash
@@ -53,6 +55,7 @@ Main endpoints:
 - `POST /api/auth/signup`, `POST /api/auth/login`, `POST /api/auth/logout`
 - `GET /api/oauth/google/start`, `GET /api/oauth/google/callback`
 - `GET/PATCH /api/auth/me`
+- `POST /api/contact`
 - `GET/POST /api/blogs`, `PATCH/DELETE /api/blogs/:id`
 - `GET /api/admin/users`, `PATCH/DELETE /api/admin/users/:id` (Admin only)
 

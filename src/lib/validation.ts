@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { USER_ROLES } from "./types";
 
-const emailSchema = z
+export const emailSchema = z
   .string()
   .trim()
   .email()
@@ -72,5 +72,21 @@ export const blogUpdateSchema = blogInputSchema
 export const roleSchema = z
   .object({
     role: z.enum(USER_ROLES),
+  })
+  .strict();
+
+export const contactSchema = z
+  .object({
+    name: z.string().trim().min(2).max(80),
+    email: emailSchema,
+    subject: z
+      .string()
+      .trim()
+      .min(3)
+      .max(120)
+      .refine((subject) => !/[\r\n]/.test(subject), {
+        message: "Subject must be a single line.",
+      }),
+    message: z.string().trim().min(10).max(5000),
   })
   .strict();
