@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { getStoryComments } from "@/lib/comments";
 import { getBlogBySlug } from "@/lib/blogs";
 import CommentsSection from "@/app/CommentsSection";
+import StoryShare from "@/app/StoryShare";
 
 export const dynamic = "force-dynamic";
 
@@ -66,6 +67,8 @@ export default async function BlogStoryPage({
           ))}
         </div>
       </article>
+
+      <StoryShare title={story.title} />
 
       {story.status === "Published" && (
         <CommentsSection

@@ -1,4 +1,5 @@
 import Header from "./Header";
+import Footer from "./Footer";
 import type { Metadata } from "next";
 import "./globals.css";
 
@@ -23,6 +24,7 @@ export default function RootLayout({
       <body>
         <Header />
         {children}
+        <Footer />
       </body>
     </html>
   );

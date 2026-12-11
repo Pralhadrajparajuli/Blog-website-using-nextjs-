@@ -28,7 +28,7 @@ export default async function Blogs() {
       >
         {stories.map((story) => (
           <article
-            className="overflow-hidden border border-line bg-[#fffefa] scroll-mt-[102px]"
+            className="flex flex-col overflow-hidden border border-line bg-[#fffefa] scroll-mt-[102px]"
             id={story.slug}
             key={story.slug}
           >
@@ -38,7 +38,7 @@ export default async function Blogs() {
               aria-label={story.imageAlt}
               style={{ backgroundImage: `url("${story.image}")` }}
             />
-            <div className="p-[22px]">
+            <div className="flex flex-1 flex-col p-[22px]">
               <span className="text-[9px] font-bold tracking-[1.2px] text-[#bd6b4c] uppercase">
                 {story.category}
               </span>
@@ -53,7 +53,7 @@ export default async function Blogs() {
               <p className="m-0 text-xs leading-[1.7] text-muted">
                 {story.description}
               </p>
-              <div className="mt-3 flex items-center gap-2 text-[10px] text-muted">
+              <div className="mt-auto flex items-center gap-2 pt-3 text-[10px] text-muted">
                 <span>By {story.author}</span>
                 <span className="size-[3px] rounded-full bg-[#b7b2a7]" aria-hidden="true" />
                 <span>{story.readTime}</span>

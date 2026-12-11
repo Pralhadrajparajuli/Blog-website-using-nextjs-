@@ -107,13 +107,6 @@ export default async function Home() {
         </div>
       </section>
 
-      <footer className="flex min-h-[92px] items-center justify-between gap-5 px-[max(32px,_calc((100%_-_1200px)/2))] py-5 text-[10px] text-muted max-sm:min-h-[116px] max-sm:flex-wrap max-sm:gap-x-[14px] max-sm:gap-y-[7px] max-sm:px-5 max-sm:py-[22px]">
-        <Link href="/" className="inline-flex items-center gap-2.5 font-serif text-xl font-bold tracking-[-1.2px] text-ink">
-          <BrandMark className="size-7" />
-          <span>The <span className="font-normal italic text-orange">Insight Hub</span></span>
-        </Link>
-        <span className="max-sm:order-1 max-sm:w-full">Made for the curious, wherever you are.</span>
-      </footer>
     </main>
   );
 }
