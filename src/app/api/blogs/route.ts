@@ -15,6 +15,21 @@ export const runtime = "nodejs";
 
 export async function GET(request: NextRequest) {
   const user = await getAuthenticatedUser(request);
+  if (request.nextUrl.searchParams.get("mine") === "true") {
+    if (!user) {
+      return NextResponse.json({ error: "You must be logged in." }, { status: 401 });
+    }
+
+    await connectToDatabase();
+    const stories = await BlogModel.find({ author: user.id })
+      .sort({ updatedAt: -1 })
+      .limit(100)
+      .exec();
+    return NextResponse.json({
+      blogs: stories.map((story) => serializeBlog(story, user.name)),
+    });
+  }
+
   const blogs = await getBlogsForViewer(user);
   if (user?.role === "Admin" || user?.role === "Author") {
     return NextResponse.json({ blogs });

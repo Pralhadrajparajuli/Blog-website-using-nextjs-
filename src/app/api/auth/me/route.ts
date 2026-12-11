@@ -29,7 +29,7 @@ export async function PATCH(request: NextRequest) {
     { name: parsed.data.name },
     { new: true, runValidators: true },
   )
-    .select("name email role")
+    .select("name email role authorRequestStatus")
     .exec();
 
   if (!updatedUser) {
@@ -42,6 +42,7 @@ export async function PATCH(request: NextRequest) {
       name: updatedUser.name,
       email: updatedUser.email,
       role: updatedUser.role,
+      authorRequestStatus: updatedUser.authorRequestStatus,
     },
   });
 }

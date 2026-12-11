@@ -1,12 +1,27 @@
 export const USER_ROLES = ["Admin", "Author", "User"] as const;
 
 export type UserRole = (typeof USER_ROLES)[number];
+export type AuthorRequestStatus = "none" | "pending" | "approved" | "declined";
 
 export interface AuthenticatedUser {
   id: string;
   name: string;
   email: string;
   role: UserRole;
+  authorRequestStatus: AuthorRequestStatus;
+}
+
+export interface StoryCommentDto {
+  id: string;
+  userId: string;
+  name: string;
+  text: string;
+  createdAt: string;
+}
+
+export interface StoryCommentCursor {
+  id: string;
+  createdAt: string;
 }
 
 export interface BlogDto {

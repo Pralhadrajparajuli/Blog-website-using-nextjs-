@@ -40,11 +40,13 @@ A full-stack editorial blog built with Next.js, TypeScript, MongoDB, and Mongoos
 
 ## Roles
 
-- **Admin** can manage every story and user, and can assign the Admin, Author, or User role.
+- **Admin** can create stories, delete any story, manage every user, and assign the Admin, Author, or User role.
 - **Author** can create, edit, publish, and delete their own stories.
-- **User** can read published stories and update their profile.
+- **User** can read published stories, update their profile, and edit or delete stories they created while an Author. Users cannot create new stories unless an Admin restores their Author role.
 
-Public registration always creates a `User`; role selection is never accepted from a signup request. The first Admin is provisioned only by the seed script.
+Public registration always creates a `User`; role selection is never accepted from a signup request. Users can request Author access from their dashboard, and an Admin can approve or decline each request. Users may contact the Admin through the Contact page or submit another request after a decline. The first Admin is provisioned only by the seed script.
+
+Signed-in readers can comment on published stories. Commenters can edit or delete their own comments, and the story’s Author can delete comments on that story. Story pages and the Author dashboard show the latest three comments first; older comments can be expanded, loaded, and collapsed again.
 
 ## Authentication and API
 

@@ -42,6 +42,12 @@ export const profileSchema = z
   })
   .strict();
 
+export const commentSchema = z
+  .object({
+    text: z.string().trim().min(1).max(2000),
+  })
+  .strict();
+
 const httpUrlSchema = z
   .string()
   .trim()

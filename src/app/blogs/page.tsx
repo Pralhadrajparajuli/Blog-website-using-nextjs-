@@ -53,6 +53,11 @@ export default async function Blogs() {
               <p className="m-0 text-xs leading-[1.7] text-muted">
                 {story.description}
               </p>
+              <div className="mt-3 flex items-center gap-2 text-[10px] text-muted">
+                <span>By {story.author}</span>
+                <span className="size-[3px] rounded-full bg-[#b7b2a7]" aria-hidden="true" />
+                <span>{story.readTime}</span>
+              </div>
               <Link
                 className="mt-4 inline-flex items-center gap-2 text-xs font-bold text-green hover:text-orange"
                 href={`/blogs/${story.slug}`}

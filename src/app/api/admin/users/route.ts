@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
 
   await connectToDatabase();
   const users = await UserModel.find()
-    .select("name email role createdAt")
+    .select("name email role authorRequestStatus createdAt")
     .sort({ createdAt: -1 })
     .limit(250)
     .exec();
@@ -27,6 +27,7 @@ export async function GET(request: NextRequest) {
       name: account.name,
       email: account.email,
       role: account.role,
+      authorRequestStatus: account.authorRequestStatus,
       createdAt: account.createdAt.toISOString(),
     })),
   });

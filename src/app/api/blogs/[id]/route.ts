@@ -10,6 +10,7 @@ import {
 } from "@/lib/http";
 import { blogUpdateSchema } from "@/lib/validation";
 import { BlogModel } from "@/models/Blog";
+import { StoryCommentModel } from "@/models/StoryComment";
 import { UserModel } from "@/models/User";
 
 export const runtime = "nodejs";
@@ -21,8 +22,11 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
   if (!user) {
     return NextResponse.json({ error: "You must be logged in." }, { status: 401 });
   }
-  if (user.role !== "Admin" && user.role !== "Author") {
-    return NextResponse.json({ error: "You cannot edit stories." }, { status: 403 });
+  if (user.role === "Admin") {
+    return NextResponse.json(
+      { error: "Admins cannot edit stories." },
+      { status: 403 },
+    );
   }
 
   const { id } = await params;
@@ -40,9 +44,9 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
   if (!existing) {
     return NextResponse.json({ error: "Story not found." }, { status: 404 });
   }
-  if (user.role === "Author" && existing.author.toString() !== user.id) {
+  if (existing.author.toString() !== user.id) {
     return NextResponse.json(
-      { error: "Authors can only edit their own stories." },
+      { error: "You can only edit your own stories." },
       { status: 403 },
     );
   }
@@ -90,10 +94,6 @@ export async function DELETE(request: NextRequest, { params }: RouteContext) {
   if (!user) {
     return NextResponse.json({ error: "You must be logged in." }, { status: 401 });
   }
-  if (user.role !== "Admin" && user.role !== "Author") {
-    return NextResponse.json({ error: "You cannot delete stories." }, { status: 403 });
-  }
-
   const { id } = await params;
   if (!isValidObjectId(id)) {
     return NextResponse.json({ error: "Invalid story ID." }, { status: 400 });
@@ -104,13 +104,14 @@ export async function DELETE(request: NextRequest, { params }: RouteContext) {
   if (!blog) {
     return NextResponse.json({ error: "Story not found." }, { status: 404 });
   }
-  if (user.role === "Author" && blog.author.toString() !== user.id) {
+  if (user.role !== "Admin" && blog.author.toString() !== user.id) {
     return NextResponse.json(
-      { error: "Authors can only delete their own stories." },
+      { error: "You can only delete your own stories." },
       { status: 403 },
     );
   }
 
   await blog.deleteOne();
+  await StoryCommentModel.deleteMany({ blog: blog._id }).exec();
   return NextResponse.json({ success: true });
 }

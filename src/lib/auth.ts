@@ -59,7 +59,7 @@ async function getUserFromToken(
 
   await connectToDatabase();
   const user = await UserModel.findById(userId)
-    .select("name email role")
+    .select("name email role authorRequestStatus")
     .exec();
   if (!user) {
     return null;
@@ -70,6 +70,7 @@ async function getUserFromToken(
     name: user.name,
     email: user.email,
     role: user.role,
+    authorRequestStatus: user.authorRequestStatus,
   };
 }
 

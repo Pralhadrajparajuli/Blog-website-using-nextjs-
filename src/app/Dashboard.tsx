@@ -1,11 +1,24 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
-import type { AuthenticatedUser, BlogDto, UserRole } from "@/lib/types";
+import type {
+  AuthenticatedUser,
+  BlogDto,
+  StoryCommentDto,
+  UserRole,
+} from "@/lib/types";
 
 interface ManagedUser extends AuthenticatedUser {
   createdAt: string;
+}
+
+interface AuthorAccessRequest {
+  id: string;
+  name: string;
+  email: string;
+  requestedAt: string | null;
 }
 
 interface BlogFormValues {
@@ -65,6 +78,19 @@ export default function Dashboard() {
   const [user, setUser] = useState<AuthenticatedUser | null>(null);
   const [blogs, setBlogs] = useState<BlogDto[]>([]);
   const [users, setUsers] = useState<ManagedUser[]>([]);
+  const [authorRequests, setAuthorRequests] = useState<AuthorAccessRequest[]>([]);
+  const [commentsByBlog, setCommentsByBlog] = useState<
+    Record<string, StoryCommentDto[]>
+  >({});
+  const [commentsHasMoreByBlog, setCommentsHasMoreByBlog] = useState<
+    Record<string, boolean>
+  >({});
+  const [expandedCommentsByBlog, setExpandedCommentsByBlog] = useState<
+    Record<string, boolean>
+  >({});
+  const [loadingMoreCommentsFor, setLoadingMoreCommentsFor] = useState<
+    string | null
+  >(null);
   const [profileName, setProfileName] = useState("");
   const [blogValues, setBlogValues] = useState<BlogFormValues>(emptyBlog);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -86,20 +112,38 @@ export default function Dashboard() {
           return;
         }
 
-        const blogResult = await requestJson<{ blogs: BlogDto[] }>("/api/blogs");
+        const blogsUrl =
+          session.user.role === "User" ? "/api/blogs?mine=true" : "/api/blogs";
+        const blogResult = await requestJson<{ blogs: BlogDto[] }>(blogsUrl);
         let adminUsers: ManagedUser[] = [];
+        let pendingRequests: AuthorAccessRequest[] = [];
+        let storyComments: Record<string, StoryCommentDto[]> = {};
+        let storyCommentsHasMore: Record<string, boolean> = {};
         if (session.user.role === "Admin") {
-          const userResult = await requestJson<{ users: ManagedUser[] }>(
-            "/api/admin/users",
-          );
+          const [userResult, requestResult] = await Promise.all([
+            requestJson<{ users: ManagedUser[] }>("/api/admin/users"),
+            requestJson<{ requests: AuthorAccessRequest[] }>(
+              "/api/admin/author-requests",
+            ),
+          ]);
           adminUsers = userResult.users;
+          pendingRequests = requestResult.requests;
         }
+        const commentsResult = await requestJson<{
+          commentsByBlog: Record<string, StoryCommentDto[]>;
+          hasMoreByBlog: Record<string, boolean>;
+        }>("/api/author/comments");
+        storyComments = commentsResult.commentsByBlog;
+        storyCommentsHasMore = commentsResult.hasMoreByBlog;
 
         if (active) {
           setUser(session.user);
           setProfileName(session.user.name);
           setBlogs(blogResult.blogs);
           setUsers(adminUsers);
+          setAuthorRequests(pendingRequests);
+          setCommentsByBlog(storyComments);
+          setCommentsHasMoreByBlog(storyCommentsHasMore);
         }
       } catch (loadError) {
         if (active) {
@@ -120,8 +164,48 @@ export default function Dashboard() {
     };
   }, [router]);
 
+  useEffect(() => {
+    let active = true;
+
+    async function refreshSessionUser() {
+      if (document.visibilityState !== "visible") return;
+
+      try {
+        const result = await requestJson<{ user: AuthenticatedUser | null }>(
+          "/api/auth/me",
+        );
+        if (!result.user) {
+          router.replace("/login");
+          return;
+        }
+        if (active) setUser(result.user);
+      } catch (refreshError) {
+        if (active) {
+          setError(
+            refreshError instanceof Error
+              ? refreshError.message
+              : "Unable to refresh your account status.",
+          );
+        }
+      }
+    }
+
+    const intervalId = window.setInterval(() => {
+      void refreshSessionUser();
+    }, 10_000);
+    window.addEventListener("focus", refreshSessionUser);
+
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+      window.removeEventListener("focus", refreshSessionUser);
+    };
+  }, [router]);
+
   async function refreshBlogs() {
-    const result = await requestJson<{ blogs: BlogDto[] }>("/api/blogs");
+    const blogsUrl =
+      user?.role === "User" ? "/api/blogs?mine=true" : "/api/blogs";
+    const result = await requestJson<{ blogs: BlogDto[] }>(blogsUrl);
     setBlogs(result.blogs);
   }
 
@@ -130,6 +214,26 @@ export default function Dashboard() {
       "/api/admin/users",
     );
     setUsers(result.users);
+  }
+
+  async function requestAuthorAccess() {
+    setError("");
+    setNotice("");
+    try {
+      const result = await requestJson<{
+        authorRequestStatus: AuthenticatedUser["authorRequestStatus"];
+      }>("/api/auth/author-request", { method: "POST" });
+      setUser((current) =>
+        current ? { ...current, authorRequestStatus: result.authorRequestStatus } : current,
+      );
+      setNotice("Your Author access request was sent to the Admin.");
+    } catch (requestError) {
+      setError(
+        requestError instanceof Error
+          ? requestError.message
+          : "Unable to request Author access.",
+      );
+    }
   }
 
   async function saveProfile(event: FormEvent<HTMLFormElement>) {
@@ -230,6 +334,145 @@ export default function Dashboard() {
     }
   }
 
+  async function approveAuthorRequest(requestId: string) {
+    setError("");
+    setNotice("");
+    try {
+      const result = await requestJson<{
+        user: Pick<
+          AuthenticatedUser,
+          "id" | "name" | "email" | "role" | "authorRequestStatus"
+        >;
+      }>(`/api/admin/author-requests/${requestId}`, {
+        method: "PATCH",
+      });
+      setUsers((current) =>
+        current.map((account) =>
+          account.id === result.user.id
+            ? { ...account, ...result.user }
+            : account,
+        ),
+      );
+      setAuthorRequests((current) =>
+        current.filter((request) => request.id !== requestId),
+      );
+      setNotice("Author access approved.");
+    } catch (approvalError) {
+      setError(
+        approvalError instanceof Error
+          ? approvalError.message
+          : "Unable to approve Author access.",
+      );
+    }
+  }
+
+  async function declineAuthorRequest(requestId: string) {
+    setError("");
+    setNotice("");
+    try {
+      await requestJson<{ success: boolean }>(
+        `/api/admin/author-requests/${requestId}`,
+        { method: "DELETE" },
+      );
+      setAuthorRequests((current) =>
+        current.filter((request) => request.id !== requestId),
+      );
+      setUsers((current) =>
+        current.map((account) =>
+          account.id === requestId
+            ? { ...account, authorRequestStatus: "declined" }
+            : account,
+        ),
+      );
+      setNotice("Author access request declined.");
+    } catch (declineError) {
+      setError(
+        declineError instanceof Error
+          ? declineError.message
+          : "Unable to decline Author access.",
+      );
+    }
+  }
+
+  async function loadMoreStoryComments(blogId: string) {
+    const lastComment = commentsByBlog[blogId]?.at(-1);
+    if (!lastComment) return;
+
+    setError("");
+    setLoadingMoreCommentsFor(blogId);
+    try {
+      const query = new URLSearchParams({
+        beforeId: lastComment.id,
+        beforeCreatedAt: lastComment.createdAt,
+      });
+      const result = await requestJson<{
+        comments: StoryCommentDto[];
+        hasMore: boolean;
+      }>(`/api/blogs/${blogId}/comments?${query.toString()}`);
+      setCommentsByBlog((current) => ({
+        ...current,
+        [blogId]: [...(current[blogId] ?? []), ...result.comments],
+      }));
+      setCommentsHasMoreByBlog((current) => ({
+        ...current,
+        [blogId]: result.hasMore,
+      }));
+    } catch (loadError) {
+      setError(
+        loadError instanceof Error
+          ? loadError.message
+          : "Unable to load more comments.",
+      );
+    } finally {
+      setLoadingMoreCommentsFor(null);
+    }
+  }
+
+  async function toggleStoryComments(blogId: string) {
+    const isExpanded = expandedCommentsByBlog[blogId] ?? false;
+    setExpandedCommentsByBlog((current) => ({
+      ...current,
+      [blogId]: !isExpanded,
+    }));
+
+    if (
+      !isExpanded &&
+      (commentsByBlog[blogId] ?? []).length <= 3 &&
+      commentsHasMoreByBlog[blogId]
+    ) {
+      await loadMoreStoryComments(blogId);
+    }
+  }
+
+  async function deleteStoryComment(
+    blogId: string,
+    comment: StoryCommentDto,
+  ) {
+    if (!window.confirm("Delete this comment?")) return;
+
+    setError("");
+    setNotice("");
+    try {
+      await requestJson<{ success: boolean }>(
+        `/api/blogs/${blogId}/comments/${comment.id}`,
+        { method: "DELETE" },
+      );
+      setCommentsByBlog((current) => ({
+        ...current,
+        [blogId]: (current[blogId] ?? []).filter(
+          (entry) => entry.id !== comment.id,
+        ),
+      }));
+      setNotice("Comment deleted.");
+    } catch (deleteError) {
+      setError(
+        deleteError instanceof Error
+          ? deleteError.message
+          : "Unable to delete this comment.",
+      );
+    }
+  }
+
   async function deleteUser(account: ManagedUser) {
     setError("");
     setNotice("");
@@ -266,7 +509,8 @@ export default function Dashboard() {
     );
   }
 
-  const canManageBlogs = user.role === "Admin" || user.role === "Author";
+  const canCreateBlogs = user.role === "Admin" || user.role === "Author";
+  const canManageBlogs = canCreateBlogs || blogs.length > 0;
 
   return (
     <main className="mx-auto min-h-[calc(100vh_-_82px)] w-[min(1000px,_calc(100%_-_40px))] py-14 sm:py-20">
@@ -309,20 +553,60 @@ export default function Dashboard() {
         </form>
       </section>
 
+      {user.role === "User" && (
+        <section className="mb-12 border border-line bg-white p-5 sm:p-7">
+          <h2 className="mb-2 font-serif text-2xl font-normal">
+            Share your stories
+          </h2>
+          <p className="mb-5 text-sm leading-6 text-muted">
+            Request Author access to write and publish stories. An Admin must
+            approve your request first.
+          </p>
+          {user.authorRequestStatus === "pending" ? (
+            <p className="text-sm font-bold text-green" role="status">
+              Your request is waiting for Admin approval.
+            </p>
+          ) : (
+            <>
+              {user.authorRequestStatus === "declined" && (
+                <p className="mb-4 text-sm leading-6 text-muted">
+                  Your request was declined. You can{" "}
+                  <Link className="font-bold text-green hover:text-orange" href="/contact">
+                    contact the Admin
+                  </Link>{" "}
+                  or submit another request.
+                </p>
+              )}
+              <button
+                className="h-11 bg-green px-5 text-xs font-bold text-white hover:bg-green-dark"
+                type="button"
+                onClick={() => void requestAuthorAccess()}
+              >
+                {user.authorRequestStatus === "declined"
+                  ? "Request Author access again"
+                  : "Request Author access"}
+              </button>
+            </>
+          )}
+        </section>
+      )}
+
       {canManageBlogs && (
         <section className="mb-12">
-          <div className="mb-5">
-            <p className="mb-2 text-[10px] font-bold tracking-[1.4px] text-orange uppercase">
-              Publishing
-            </p>
-            <h2 className="font-serif text-3xl font-normal">
-              {editingId ? "Edit story" : "Create a story"}
-            </h2>
-          </div>
-          <form
-            className="grid gap-4 border border-line bg-white p-5 sm:grid-cols-2 sm:p-7"
-            onSubmit={saveBlog}
-          >
+          {(canCreateBlogs || editingId !== null) && (
+            <>
+              <div className="mb-5">
+                <p className="mb-2 text-[10px] font-bold tracking-[1.4px] text-orange uppercase">
+                  Publishing
+                </p>
+                <h2 className="font-serif text-3xl font-normal">
+                  {editingId ? "Edit story" : "Create a story"}
+                </h2>
+              </div>
+              <form
+                className="grid gap-4 border border-line bg-white p-5 sm:grid-cols-2 sm:p-7"
+                onSubmit={saveBlog}
+              >
             <label className="space-y-2 text-xs font-bold text-ink sm:col-span-2">
               Title
               <input
@@ -425,7 +709,9 @@ export default function Dashboard() {
                 </button>
               )}
             </div>
-          </form>
+              </form>
+            </>
+          )}
 
           <div className="mt-8">
             <h3 className="mb-4 font-serif text-2xl font-normal">Manage stories</h3>
@@ -445,15 +731,84 @@ export default function Dashboard() {
                       <p className="mt-1 text-xs text-muted">
                         {blog.status} · {blog.category} · {blog.author}
                       </p>
+                      {blog.authorId === user.id && (
+                        <div className="mt-3 space-y-2">
+                          <p className="text-[10px] font-bold tracking-wide text-orange uppercase">
+                            Latest comments
+                          </p>
+                          {(commentsByBlog[blog.id] ?? []).length === 0 ? (
+                            <p className="text-xs text-muted">No comments yet.</p>
+                          ) : (
+                            <ul className="space-y-2">
+                              {(expandedCommentsByBlog[blog.id]
+                                ? commentsByBlog[blog.id] ?? []
+                                : (commentsByBlog[blog.id] ?? []).slice(0, 3)
+                              ).map((comment) => (
+                                <li
+                                  className="flex max-w-2xl items-start justify-between gap-3 border-l-2 border-line pl-3 text-xs leading-5"
+                                  key={comment.id}
+                                >
+                                  <p className="m-0">
+                                    <span className="font-bold text-ink">
+                                      {comment.name}:{" "}
+                                    </span>
+                                    <span className="text-muted">{comment.text}</span>
+                                  </p>
+                                  <button
+                                    className="shrink-0 font-bold text-muted hover:text-orange"
+                                    type="button"
+                                    onClick={() =>
+                                      void deleteStoryComment(blog.id, comment)
+                                    }
+                                  >
+                                    Delete
+                                  </button>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                          {((commentsByBlog[blog.id] ?? []).length > 3 ||
+                            commentsHasMoreByBlog[blog.id]) && (
+                            <button
+                              className="text-xs font-bold text-green hover:text-orange disabled:opacity-60"
+                              type="button"
+                              disabled={loadingMoreCommentsFor === blog.id}
+                              onClick={() => void toggleStoryComments(blog.id)}
+                              aria-expanded={expandedCommentsByBlog[blog.id] ?? false}
+                            >
+                              {expandedCommentsByBlog[blog.id]
+                                ? "Show fewer comments"
+                                : "Show more comments"}
+                            </button>
+                          )}
+                          {expandedCommentsByBlog[blog.id] &&
+                            commentsHasMoreByBlog[blog.id] && (
+                              <button
+                                className="ml-4 text-xs font-bold text-green hover:text-orange disabled:opacity-60"
+                                type="button"
+                                disabled={loadingMoreCommentsFor === blog.id}
+                                onClick={() =>
+                                  void loadMoreStoryComments(blog.id)
+                                }
+                              >
+                                {loadingMoreCommentsFor === blog.id
+                                  ? "Loading..."
+                                  : "Load older comments"}
+                              </button>
+                            )}
+                        </div>
+                      )}
                     </div>
                     <div className="flex gap-3 text-xs font-bold">
-                      <button
-                        className="text-green hover:text-orange"
-                        type="button"
-                        onClick={() => editBlog(blog)}
-                      >
-                        Edit
-                      </button>
+                      {user.role !== "Admin" && blog.authorId === user.id && (
+                        <button
+                          className="text-green hover:text-orange"
+                          type="button"
+                          onClick={() => editBlog(blog)}
+                        >
+                          Edit
+                        </button>
+                      )}
                       <button
                         className="text-orange hover:text-ink"
                         type="button"
@@ -476,6 +831,44 @@ export default function Dashboard() {
             Administration
           </p>
           <h2 className="mb-5 font-serif text-3xl font-normal">Manage users</h2>
+          <section className="mb-8 border border-line bg-white p-5 sm:p-7">
+            <h3 className="mb-4 font-serif text-2xl font-normal">
+              Author access requests
+            </h3>
+            {authorRequests.length === 0 ? (
+              <p className="text-sm text-muted">There are no pending requests.</p>
+            ) : (
+              <ul className="divide-y divide-line border-y border-line">
+                {authorRequests.map((request) => (
+                  <li
+                    className="flex flex-wrap items-center justify-between gap-4 py-4"
+                    key={request.id}
+                  >
+                    <div>
+                      <p className="text-sm font-bold">{request.name}</p>
+                      <p className="mt-1 text-xs text-muted">{request.email}</p>
+                    </div>
+                    <div className="flex gap-3">
+                      <button
+                        className="h-10 bg-green px-4 text-xs font-bold text-white hover:bg-green-dark"
+                        type="button"
+                        onClick={() => void approveAuthorRequest(request.id)}
+                      >
+                        Approve
+                      </button>
+                      <button
+                        className="h-10 border border-orange px-4 text-xs font-bold text-orange hover:bg-orange hover:text-white"
+                        type="button"
+                        onClick={() => void declineAuthorRequest(request.id)}
+                      >
+                        Decline
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
           <div className="overflow-x-auto border border-line bg-white">
             <table className="w-full min-w-[620px] border-collapse text-left text-sm">
               <thead className="bg-[#efede4] text-[10px] tracking-wide text-muted uppercase">

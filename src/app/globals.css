@@ -39,3 +39,30 @@
     font: inherit;
   }
 }
+
+@keyframes topic-marquee-scroll {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.topic-marquee-track {
+  animation: topic-marquee-scroll 24s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .topic-marquee-track {
+    width: 100%;
+    animation: none;
+  }
+
+  .topic-marquee-group:first-child {
+    width: 100%;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .topic-marquee-copy {
+    display: none;
+  }
+}

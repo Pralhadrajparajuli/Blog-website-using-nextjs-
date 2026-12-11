@@ -59,10 +59,19 @@ export default async function Home() {
         <FeaturedStoryHero stories={latestStoriesByCategory} />
       </section>
 
-      <div className="overflow-hidden bg-green text-[#f6f2e8]" aria-label="Topics in the journal">
-        <div className="flex w-full flex-wrap items-center justify-center gap-x-[35px] gap-y-3 px-5 py-[18px] font-serif text-base italic">
-          <span>Curiosity</span><i className="text-[13px] text-[#f0a27f] not-italic">✳</i><span>Creativity</span><i className="text-[13px] text-[#f0a27f] not-italic">✳</i>
-          <span>Everyday life</span><i className="text-[13px] text-[#f0a27f] not-italic">✳</i><span>Good ideas</span><i className="text-[13px] text-[#f0a27f] not-italic">✳</i>
+      <div className="overflow-hidden bg-green text-[#f6f2e8]">
+        <p className="sr-only">
+          Topics in the journal: Curiosity, Creativity, Everyday life, Good ideas.
+        </p>
+        <div className="topic-marquee-track flex w-max items-center py-[18px] font-serif text-base italic" aria-hidden="true">
+          <div className="topic-marquee-group flex shrink-0 items-center gap-x-[35px] px-5">
+            <span>Curiosity</span><i className="text-[13px] text-[#f0a27f] not-italic">✳</i><span>Creativity</span><i className="text-[13px] text-[#f0a27f] not-italic">✳</i>
+            <span>Everyday life</span><i className="text-[13px] text-[#f0a27f] not-italic">✳</i><span>Good ideas</span><i className="text-[13px] text-[#f0a27f] not-italic">✳</i>
+          </div>
+          <div className="topic-marquee-group topic-marquee-copy flex shrink-0 items-center gap-x-[35px] px-5">
+            <span>Curiosity</span><i className="text-[13px] text-[#f0a27f] not-italic">✳</i><span>Creativity</span><i className="text-[13px] text-[#f0a27f] not-italic">✳</i>
+            <span>Everyday life</span><i className="text-[13px] text-[#f0a27f] not-italic">✳</i><span>Good ideas</span><i className="text-[13px] text-[#f0a27f] not-italic">✳</i>
+          </div>
         </div>
       </div>
 

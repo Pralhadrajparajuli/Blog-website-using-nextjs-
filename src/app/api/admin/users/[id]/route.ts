@@ -57,6 +57,11 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
   }
 
   target.role = parsed.data.role;
+  target.authorRequestStatus =
+    parsed.data.role === "Author" ? "approved" : "none";
+  if (target.authorRequestStatus === "none") {
+    target.authorRequestedAt = undefined;
+  }
   await target.save();
   return NextResponse.json({
     user: {
@@ -64,6 +69,7 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
       name: target.name,
       email: target.email,
       role: target.role,
+      authorRequestStatus: target.authorRequestStatus,
     },
   });
 }

@@ -90,7 +90,8 @@ export async function getBlogBySlug(
   const post = await BlogModel.findOne({ slug }).exec();
 
   const authorCanViewDraft =
-    user?.role === "Author" && post?.author.toString() === user.id;
+    (user?.role === "Author" || user?.role === "User") &&
+    post?.author.toString() === user.id;
   if (
     !post ||
     (post.status !== "Published" &&
